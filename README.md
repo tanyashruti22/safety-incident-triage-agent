@@ -375,7 +375,3 @@ docs/                architecture, evaluation, production, threat-model
 prompts/             versioned prompt templates
 alembic/             database migrations
 ```
-
-## License
-
-MIT.
