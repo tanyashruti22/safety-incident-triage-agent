@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Incident Review</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --bg: #eef0f2;
+    --surface: #ffffff;
+    --surface-2: #f6f7f9;
+    --ink: #14181f;
+    --ink-muted: #545b66;
+    --ink-faint: #838a95;
+    --line: #d8dce1;
+    --accent: #c67a1e;
+    --accent-ink: #6b4413;
+    --accent-soft: #f6e6cf;
+    --sev-minor: #3f8f5f; --sev-minor-soft: #e1f0e6;
+    --sev-moderate: #c98a1f; --sev-moderate-soft: #f6ecd6;
+    --sev-serious: #cf6a2b; --sev-serious-soft: #f8e6d8;
+    --sev-critical: #c23b3b; --sev-critical-soft: #f8dede;
+    --danger: #c23b3b; --danger-soft: #f8dede;
+    --good: #2f8f5f;
+    --focus: #2f6fed;
+    --shadow: 0 1px 2px rgba(20,24,31,.05), 0 8px 24px -14px rgba(20,24,31,.16);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12151b; --surface: #1b1f27; --surface-2: #21262f;
+      --ink: #e8eaed; --ink-muted: #9aa2ad; --ink-faint: #6b7280;
+      --line: #2a2f39; --accent: #eab161; --accent-ink: #f6dcb0; --accent-soft: #3a2c15;
+      --sev-minor: #6bc491; --sev-minor-soft: #17291f;
+      --sev-moderate: #e0ab52; --sev-moderate-soft: #2e2415;
+      --sev-serious: #e88f57; --sev-serious-soft: #2f2116;
+      --sev-critical: #e2716f; --sev-critical-soft: #2f1717;
+      --danger: #e2716f; --danger-soft: #2f1717;
+      --good: #6bc491;
+      --shadow: 0 1px 2px rgba(0,0,0,.35), 0 8px 24px -14px rgba(0,0,0,.6);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12151b; --surface: #1b1f27; --surface-2: #21262f;
+    --ink: #e8eaed; --ink-muted: #9aa2ad; --ink-faint: #6b7280;
+    --line: #2a2f39; --accent: #eab161; --accent-ink: #f6dcb0; --accent-soft: #3a2c15;
+    --sev-minor: #6bc491; --sev-minor-soft: #17291f;
+    --sev-moderate: #e0ab52; --sev-moderate-soft: #2e2415;
+    --sev-serious: #e88f57; --sev-serious-soft: #2f2116;
+    --sev-critical: #e2716f; --sev-critical-soft: #2f1717;
+    --danger: #e2716f; --danger-soft: #2f1717;
+    --good: #6bc491;
+    --shadow: 0 1px 2px rgba(0,0,0,.35), 0 8px 24px -14px rgba(0,0,0,.6);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+    font-size: 14.5px; line-height: 1.5;
+  }
+  .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  a { color: var(--accent-ink); }
+  button { font-family: inherit; cursor: pointer; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+    outline: 2px solid var(--focus); outline-offset: 1px;
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+  /* ---- Shell ---- */
+  .shell { display: flex; flex-direction: column; height: 100vh; }
+
+  header.topbar {
+    display: flex; align-items: center; gap: 16px;
+    padding: 12px 20px; border-bottom: 1px solid var(--line);
+    background: var(--surface); flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15.5px; }
+  .brand .mark {
+    width: 26px; height: 26px; border-radius: 7px; background: var(--accent-soft);
+    color: var(--accent-ink); display: flex; align-items: center; justify-content: center;
+    font-size: 14px; flex-shrink: 0;
+  }
+  .tabs { display: flex; gap: 4px; margin-left: 8px; }
+  .tab {
+    border: none; background: transparent; color: var(--ink-muted);
+    font-size: 13px; font-weight: 500; padding: 7px 12px; border-radius: 7px;
+  }
+  .tab.active { background: var(--surface-2); color: var(--ink); }
+  .tab:hover:not(.active) { color: var(--ink); }
+  .topbar-spacer { flex: 1; }
+  .conn-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--ink-faint); flex-shrink: 0; }
+  .conn-dot.ok { background: var(--good); }
+  .conn-dot.err { background: var(--danger); }
+  .conn { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--ink-muted); }
+  .icon-btn {
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink-muted);
+    width: 30px; height: 30px; border-radius: 7px; display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+  }
+  .icon-btn:hover { color: var(--ink); border-color: var(--ink-faint); }
+
+  /* ---- Body layout ---- */
+  .body { flex: 1; display: flex; min-height: 0; }
+  .list-pane { width: 380px; flex-shrink: 0; border-right: 1px solid var(--line); display: flex; flex-direction: column; overflow: hidden; }
+  .list-scroll { overflow-y: auto; flex: 1; }
+  .detail-pane { flex: 1; overflow-y: auto; padding: 28px 34px 60px; }
+
+  .list-empty, .detail-empty {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    height: 100%; color: var(--ink-faint); font-size: 13px; gap: 8px; text-align: center; padding: 24px;
+  }
+
+  .row {
+    display: flex; flex-direction: column; gap: 5px; padding: 12px 16px;
+    border-bottom: 1px solid var(--line); cursor: pointer; background: var(--surface);
+  }
+  .row:hover { background: var(--surface-2); }
+  .row.selected { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+  .row-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .row-line { font-weight: 600; font-size: 13.5px; }
+  .row-time { font-size: 11px; color: var(--ink-faint); flex-shrink: 0; }
+  .row-summary { font-size: 12.5px; color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row-bottom { display: flex; align-items: center; gap: 6px; }
+
+  .chip {
+    font-family: "IBM Plex Sans Condensed", sans-serif; font-weight: 600; font-size: 10.5px;
+    letter-spacing: .05em; text-transform: uppercase; padding: 3px 8px 4px; border-radius: 999px; white-space: nowrap;
+  }
+  .chip.sev-minor { background: var(--sev-minor-soft); color: var(--sev-minor); }
+  .chip.sev-moderate { background: var(--sev-moderate-soft); color: var(--sev-moderate); }
+  .chip.sev-serious { background: var(--sev-serious-soft); color: var(--sev-serious); }
+  .chip.sev-critical { background: var(--sev-critical-soft); color: var(--sev-critical); }
+  .chip.status { background: var(--surface-2); color: var(--ink-muted); }
+  .chip.review { background: var(--danger-soft); color: var(--danger); }
+
+  /* ---- Detail ---- */
+  .detail-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 4px; }
+  .detail-eyebrow { font-family: "IBM Plex Sans Condensed", sans-serif; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); }
+  .detail-title { font-size: 22px; font-weight: 700; margin: 4px 0 2px; text-wrap: balance; }
+  .detail-id { font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--ink-faint); }
+
+  .review-banner {
+    display: flex; gap: 10px; align-items: flex-start; background: var(--danger-soft); color: var(--danger);
+    border-radius: 8px; padding: 12px 14px; margin: 18px 0; font-size: 13px;
+  }
+  .review-banner b { color: inherit; }
+
+  .kv-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 18px; margin: 18px 0; box-shadow: var(--shadow);
+  }
+  .kv .k { font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-faint); }
+  .kv .v { font-family: "IBM Plex Mono", monospace; font-size: 13.5px; font-weight: 500; margin-top: 2px; }
+
+  .block { margin: 22px 0; }
+  .block h3 {
+    font-family: "IBM Plex Sans Condensed", sans-serif; font-size: 12px; font-weight: 600;
+    letter-spacing: .06em; text-transform: uppercase; color: var(--ink-faint); margin: 0 0 8px;
+  }
+  .block p { margin: 0; font-size: 14px; }
+  .evt-list, .unknown-list { margin: 0; padding-left: 18px; font-size: 13.5px; }
+  .evt-list li, .unknown-list li { margin-bottom: 5px; }
+  .unknown-list { color: var(--ink-muted); }
+
+  .evidence-item {
+    display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13px;
+  }
+  .evidence-item:first-child { border-top: none; }
+  .evidence-src { font-family: "IBM Plex Sans Condensed", sans-serif; font-size: 10.5px; text-transform: uppercase;
+    letter-spacing: .04em; color: var(--ink-faint); width: 52px; flex-shrink: 0; padding-top: 2px; }
+  .evidence-conf { font-family: "IBM Plex Mono", monospace; font-size: 11.5px; color: var(--ink-faint); flex-shrink: 0; }
+
+  .opinions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .opinion-card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  .opinion-card .k { font-size: 10.5px; text-transform: uppercase; color: var(--ink-faint); letter-spacing: .04em; }
+  .opinion-card .v { font-weight: 600; margin: 3px 0 6px; }
+  .opinion-card p { font-size: 12.5px; color: var(--ink-muted); margin: 0; }
+
+  .action-bar {
+    position: sticky; bottom: 0; margin-top: 28px; padding: 16px 0 4px;
+    display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); background: var(--bg);
+  }
+  textarea.feedback {
+    width: 100%; min-height: 60px; resize: vertical; border: 1px solid var(--line); border-radius: 8px;
+    padding: 9px 11px; font-family: inherit; font-size: 13px; background: var(--surface); color: var(--ink);
+  }
+  .action-row { display: flex; gap: 10px; }
+  .btn {
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    padding: 9px 16px; border-radius: 8px; font-size: 13.5px; font-weight: 600;
+  }
+  .btn:hover { border-color: var(--ink-faint); }
+  .btn.primary { background: var(--good); border-color: var(--good); color: #fff; }
+  .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .btn.ghost { background: transparent; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .status-line { font-size: 12.5px; color: var(--ink-muted); min-height: 16px; }
+  .status-line.error { color: var(--danger); }
+
+  .terminal-note {
+    display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-muted);
+    background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin-top: 18px;
+  }
+
+  /* ---- Trends strip ---- */
+  .trends-pane { padding: 24px 20px; overflow-y: auto; }
+  .trends-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 16px; }
+  .trend-card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; box-shadow: var(--shadow); }
+  .trend-card.elevated { border-color: var(--danger); background: var(--danger-soft); }
+  .trend-card .line-name { font-weight: 600; font-size: 14px; }
+  .trend-card .count { font-family: "IBM Plex Mono", monospace; font-size: 26px; font-weight: 600; margin-top: 4px; }
+  .trend-card .breakdown { font-size: 12px; color: var(--ink-muted); margin-top: 6px; }
+
+  /* ---- Settings modal ---- */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(20,24,31,.45); display: flex; align-items: center; justify-content: center; z-index: 20;
+  }
+  .modal {
+    background: var(--surface); border-radius: 12px; padding: 22px 24px; width: 380px; box-shadow: var(--shadow);
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .modal h2 { margin: 0; font-size: 16px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 12px; color: var(--ink-muted); }
+  .field input {
+    border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; font-size: 13.5px;
+    background: var(--surface-2); color: var(--ink); font-family: "IBM Plex Mono", monospace;
+  }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 999px; }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <header class="topbar">
+    <div class="brand"><span class="mark">🦺</span> Incident Review</div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="queue">Queue</button>
+      <button class="tab" data-tab="trends">Trends</button>
+    </nav>
+    <div class="topbar-spacer"></div>
+    <div class="conn"><span class="conn-dot" id="connDot"></span><span id="connLabel">checking…</span></div>
+    <button class="icon-btn" id="refreshBtn" title="Refresh">⟳</button>
+    <button class="icon-btn" id="settingsBtn" title="Connection settings">⚙</button>
+  </header>
+
+  <div class="body" id="queueView">
+    <div class="list-pane">
+      <div class="list-scroll" id="listScroll">
+        <div class="list-empty">Loading incidents…</div>
+      </div>
+    </div>
+    <div class="detail-pane" id="detailPane">
+      <div class="detail-empty">
+        <div style="font-size:28px;">👈</div>
+        Select an incident to review its report and evidence.
+      </div>
+    </div>
+  </div>
+
+  <div class="trends-pane" id="trendsView" style="display:none;">
+    <div class="detail-eyebrow">Last 30 days, by line</div>
+    <h2 style="margin:4px 0 0;">Incident trends</h2>
+    <div class="trends-grid" id="trendsGrid"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="settingsModal" style="display:none;">
+  <div class="modal">
+    <h2>Connection</h2>
+    <div class="field">
+      <label for="apiBase">API base URL</label>
+      <input id="apiBase" placeholder="http://localhost:8000" />
+    </div>
+    <div class="field">
+      <label for="apiKey">API key</label>
+      <input id="apiKey" placeholder="X-API-Key" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="settingsCancel">Cancel</button>
+      <button class="btn primary" id="settingsSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const state = { incidents: [], selectedId: null, filter: null };
+
+  function getConfig() {
+    let base = "";
+    let key = "";
+    try {
+      base = localStorage.getItem("sa_api_base") || window.location.origin;
+      key = localStorage.getItem("sa_api_key") || "";
+    } catch (e) { base = window.location.origin; }
+    return { base, key };
+  }
+
+  function setConfig(base, key) {
+    try {
+      localStorage.setItem("sa_api_base", base);
+      localStorage.setItem("sa_api_key", key);
+    } catch (e) { /* private browsing etc -- degrade silently */ }
+  }
+
+  async function api(path, opts) {
+    const { base, key } = getConfig();
+    const res = await fetch(base + path, Object.assign({
+      headers: Object.assign({ "X-API-Key": key, "Content-Type": "application/json" }, (opts && opts.headers) || {})
+    }, opts));
+    if (!res.ok) {
+      let detail = res.statusText;
+      try { detail = (await res.json()).detail || detail; } catch (e) {}
+      throw new Error(`${res.status} ${detail}`);
+    }
+    return res.json();
+  }
+
+  function escapeHtml(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  function fmtTime(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    return d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+
+  function sevChip(sev) {
+    if (!sev) return `<span class="chip status">unknown</span>`;
+    return `<span class="chip sev-${escapeHtml(sev)}">${escapeHtml(sev)}</span>`;
+  }
+
+  function statusLabel(status) {
+    return ({ awaiting_approval: "Awaiting approval", completed: "Completed", rejected: "Rejected", failed: "Failed" })[status] || status;
+  }
+
+  // ---------- connection check ----------
+  async function checkConnection() {
+    const dot = document.getElementById("connDot");
+    const label = document.getElementById("connLabel");
+    try {
+      const { base } = getConfig();
+      const res = await fetch(base + "/health");
+      if (!res.ok) throw new Error("bad status");
+      dot.className = "conn-dot ok";
+      label.textContent = "connected";
+    } catch (e) {
+      dot.className = "conn-dot err";
+      label.textContent = "offline";
+    }
+  }
+
+  // ---------- list ----------
+  async function loadList() {
+    const scroll = document.getElementById("listScroll");
+    try {
+      const params = state.filter ? `?status=${encodeURIComponent(state.filter)}` : "";
+      const data = await api(`/v1/incidents${params}`);
+      state.incidents = data.incidents;
+      renderList();
+    } catch (e) {
+      scroll.innerHTML = `<div class="list-empty">Couldn't load incidents.<br><span class="mono">${escapeHtml(e.message)}</span></div>`;
+    }
+  }
+
+  function renderList() {
+    const scroll = document.getElementById("listScroll");
+    if (!state.incidents.length) {
+      scroll.innerHTML = `<div class="list-empty">No incidents yet.<br>File one via the API or CLI to see it here.</div>`;
+      return;
+    }
+    scroll.innerHTML = state.incidents.map(inc => `
+      <div class="row ${inc.incident_id === state.selectedId ? "selected" : ""}" data-id="${escapeHtml(inc.incident_id)}">
+        <div class="row-top">
+          <span class="row-line">${escapeHtml(inc.line || inc.location || "Unspecified location")}</span>
+          <span class="row-time">${fmtTime(inc.started_at)}</span>
+        </div>
+        <div class="row-summary">${escapeHtml(inc.summary || "No summary yet")}</div>
+        <div class="row-bottom">
+          ${sevChip(inc.severity)}
+          <span class="chip status">${escapeHtml(statusLabel(inc.status))}</span>
+        </div>
+      </div>
+    `).join("");
+    scroll.querySelectorAll(".row").forEach(row => {
+      row.addEventListener("click", () => selectIncident(row.dataset.id));
+    });
+  }
+
+  // ---------- detail ----------
+  async function selectIncident(id) {
+    state.selectedId = id;
+    renderList();
+    const pane = document.getElementById("detailPane");
+    pane.innerHTML = `<div class="detail-empty">Loading…</div>`;
+    try {
+      const data = await api(`/v1/incidents/${encodeURIComponent(id)}`);
+      renderDetail(id, data);
+    } catch (e) {
+      pane.innerHTML = `<div class="detail-empty">Couldn't load this incident.<br><span class="mono">${escapeHtml(e.message)}</span></div>`;
+    }
+  }
+
+  function renderDetail(id, data) {
+    const pane = document.getElementById("detailPane");
+    const report = data.incident_report;
+    const sevAssessment = data.severity_assessment;
+    const pending = data.status === "awaiting_approval";
+
+    if (!report) {
+      pane.innerHTML = `<div class="detail-empty">This incident has no report yet.</div>`;
+      return;
+    }
+
+    let reviewBanner = "";
+    if (sevAssessment && sevAssessment.requires_second_review) {
+      reviewBanner = `
+        <div class="review-banner">
+          <span>⚠</span>
+          <div>
+            <b>Second-opinion disagreement.</b> First read:
+            <b>${escapeHtml(sevAssessment.llm_recommended_severity)}</b> &middot; second read:
+            <b>${escapeHtml(sevAssessment.second_opinion_severity)}</b>.
+            Review both rationales before approving.
+          </div>
+        </div>`;
+    }
+
+    const events = (report.observed_sequence_of_events || []);
+    const unknowns = (report.unknowns || []);
+    const evidence = (report.evidence || []);
+    const followUp = (report.recommended_follow_up || []);
+
+    pane.innerHTML = `
+      <div class="detail-eyebrow">${escapeHtml(id)}</div>
+      <div class="detail-header">
+        <div>
+          <div class="detail-title">${escapeHtml(report.location || "Unspecified location")}</div>
+          <div class="detail-id">${escapeHtml(report.report_id)} &middot; camera ${escapeHtml(report.camera_id || "unresolved")}</div>
+        </div>
+        ${sevChip(report.severity)}
+      </div>
+
+      ${reviewBanner}
+
+      <div class="kv-grid">
+        <div class="kv"><div class="k">Confidence</div><div class="v">${Math.round((report.confidence || 0) * 100)}%</div></div>
+        <div class="kv"><div class="k">Relevant SOP</div><div class="v" style="font-family:inherit;font-weight:500;">${escapeHtml(report.relevant_sop || "none matched")}</div></div>
+        <div class="kv"><div class="k">Evidence items</div><div class="v">${evidence.length}</div></div>
+        <div class="kv"><div class="k">Status</div><div class="v" style="font-family:inherit;font-weight:500;">${escapeHtml(statusLabel(data.status))}</div></div>
+      </div>
+
+      <div class="block">
+        <h3>Summary</h3>
+        <p>${escapeHtml(report.incident_summary)}</p>
+      </div>
+
+      ${events.length ? `
+      <div class="block">
+        <h3>Observed sequence of events</h3>
+        <ol class="evt-list">${events.map(e => `<li>${escapeHtml(e)}</li>`).join("")}</ol>
+      </div>` : ""}
+
+      ${report.deviation_from_sop ? `
+      <div class="block">
+        <h3>Deviation from SOP</h3>
+        <p>${escapeHtml(report.deviation_from_sop)}</p>
+      </div>` : ""}
+
+      ${evidence.length ? `
+      <div class="block">
+        <h3>Evidence (${evidence.length})</h3>
+        <div>${evidence.map(e => `
+          <div class="evidence-item">
+            <span class="evidence-src">${escapeHtml(e.source_type)}</span>
+            <span class="evidence-conf">${Math.round((e.confidence || 0) * 100)}%</span>
+            <span>${escapeHtml(e.quote_or_observation)}</span>
+          </div>`).join("")}</div>
+      </div>` : ""}
+
+      ${sevAssessment ? `
+      <div class="block">
+        <h3>Severity opinions</h3>
+        <div class="opinions">
+          <div class="opinion-card">
+            <div class="k">First read</div>
+            <div class="v">${escapeHtml(sevAssessment.llm_recommended_severity)}${sevAssessment.overridden ? " → " + escapeHtml(sevAssessment.severity) + " (guardrail escalated)" : ""}</div>
+            <p>${escapeHtml(sevAssessment.rationale || "")}</p>
+          </div>
+          <div class="opinion-card">
+            <div class="k">Second read</div>
+            <div class="v">${escapeHtml(sevAssessment.second_opinion_severity || "n/a")}</div>
+            <p>${escapeHtml(sevAssessment.second_opinion_rationale || "Not run for this agent version.")}</p>
+          </div>
+        </div>
+      </div>` : ""}
+
+      ${unknowns.length ? `
+      <div class="block">
+        <h3>Unknowns</h3>
+        <ul class="unknown-list">${unknowns.map(u => `<li>${escapeHtml(u)}</li>`).join("")}</ul>
+      </div>` : ""}
+
+      ${followUp.length ? `
+      <div class="block">
+        <h3>Recommended follow-up</h3>
+        <ul class="evt-list">${followUp.map(u => `<li>${escapeHtml(u)}</li>`).join("")}</ul>
+      </div>` : ""}
+
+      ${pending ? `
+        <div class="action-bar">
+          <textarea class="feedback" id="feedbackInput" placeholder="Optional feedback (used for reject or request-revision)"></textarea>
+          <div class="action-row">
+            <button class="btn primary" id="approveBtn">Approve &amp; file ticket</button>
+            <button class="btn ghost" id="reviseBtn">Request revision</button>
+            <button class="btn danger" id="rejectBtn">Reject</button>
+          </div>
+          <div class="status-line" id="actionStatus"></div>
+        </div>
+      ` : data.ticket ? `
+        <div class="terminal-note">🎫 Ticket <span class="mono">${escapeHtml(data.ticket.ticket_id)}</span> filed.</div>
+      ` : `
+        <div class="terminal-note">This incident is ${escapeHtml(statusLabel(data.status)).toLowerCase()} -- no further action available.</div>
+      `}
+    `;
+
+    if (pending) {
+      document.getElementById("approveBtn").addEventListener("click", () => act(id, "approve"));
+      document.getElementById("reviseBtn").addEventListener("click", () => act(id, "revise"));
+      document.getElementById("rejectBtn").addEventListener("click", () => act(id, "reject"));
+    }
+  }
+
+  async function act(id, action) {
+    const statusLine = document.getElementById("actionStatus");
+    const feedback = (document.getElementById("feedbackInput") || {}).value || "";
+    const buttons = document.querySelectorAll(".action-row .btn");
+    buttons.forEach(b => b.disabled = true);
+    statusLine.className = "status-line";
+    statusLine.textContent = "Submitting…";
+    try {
+      await api(`/v1/incidents/${encodeURIComponent(id)}/${action}`, {
+        method: "POST",
+        body: JSON.stringify({ feedback: feedback || null })
+      });
+      statusLine.textContent = "Done.";
+      await loadList();
+      await selectIncident(id);
+    } catch (e) {
+      statusLine.className = "status-line error";
+      statusLine.textContent = e.message;
+      buttons.forEach(b => b.disabled = false);
+    }
+  }
+
+  // ---------- trends ----------
+  async function loadTrends() {
+    const grid = document.getElementById("trendsGrid");
+    grid.innerHTML = `<div class="list-empty">Loading…</div>`;
+    try {
+      const data = await api("/v1/trends?window_days=30");
+      if (!data.lines.length) {
+        grid.innerHTML = `<div class="list-empty">No incidents in the last 30 days.</div>`;
+        return;
+      }
+      grid.innerHTML = data.lines.map(l => `
+        <div class="trend-card ${l.elevated ? "elevated" : ""}">
+          <div class="line-name">${escapeHtml(l.line)}</div>
+          <div class="count">${l.incident_count}</div>
+          <div class="breakdown">${Object.entries(l.severity_counts).map(([k, v]) => `${escapeHtml(k)} ${v}`).join(" &middot; ")}</div>
+          ${l.elevated ? `<div class="breakdown" style="color:var(--danger);margin-top:4px;">⚠ elevated</div>` : ""}
+        </div>
+      `).join("");
+    } catch (e) {
+      grid.innerHTML = `<div class="list-empty">Couldn't load trends.</div>`;
+    }
+  }
+
+  // ---------- tabs ----------
+  document.querySelectorAll(".tab").forEach(tab => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      tab.classList.add("active");
+      const name = tab.dataset.tab;
+      document.getElementById("queueView").style.display = name === "queue" ? "flex" : "none";
+      document.getElementById("trendsView").style.display = name === "trends" ? "block" : "none";
+      if (name === "trends") loadTrends();
+    });
+  });
+
+  // ---------- settings modal ----------
+  const modal = document.getElementById("settingsModal");
+  document.getElementById("settingsBtn").addEventListener("click", () => {
+    const { base, key } = getConfig();
+    document.getElementById("apiBase").value = base;
+    document.getElementById("apiKey").value = key;
+    modal.style.display = "flex";
+  });
+  document.getElementById("settingsCancel").addEventListener("click", () => modal.style.display = "none");
+  document.getElementById("settingsSave").addEventListener("click", () => {
+    setConfig(document.getElementById("apiBase").value.trim(), document.getElementById("apiKey").value.trim());
+    modal.style.display = "none";
+    checkConnection();
+    loadList();
+  });
+
+  document.getElementById("refreshBtn").addEventListener("click", () => { loadList(); checkConnection(); });
+
+  // ---------- init ----------
+  (function init() {
+    const { base } = getConfig();
+    if (!localStorage.getItem("sa_api_base")) setConfig(base, getConfig().key);
+    checkConnection();
+    loadList();
+  })();
+})();
+</script>
+</body>
+</html>

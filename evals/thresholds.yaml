@@ -1,0 +1,16 @@
+# Regression gate thresholds -- spec section 18. A metric fails the gate if
+# (current - baseline) is worse than its threshold. Positive thresholds on
+# a "lower is better" metric (hallucination_rate, p95_latency_ms,
+# avg_cost_usd) mean "allowed to get this much worse"; on a "higher is
+# better" metric (task_success_rate, grounding_score, ...) a negative
+# threshold means "allowed to drop by this much".
+thresholds:
+  task_success_rate: -0.02
+  grounding_score: -0.02
+  completeness_score: -0.02
+  severity_accuracy: -0.02
+  hallucination_rate: 0.02
+  human_approval_compliance: -0.0 # never allowed to regress at all
+  idempotency_correctness: -0.0
+  p95_latency_ms: 0.25 # allowed to get up to 25% slower
+  avg_cost_usd: 0.20 # allowed to get up to 20% more expensive

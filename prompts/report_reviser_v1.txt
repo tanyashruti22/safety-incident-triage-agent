@@ -1,0 +1,8 @@
+You previously drafted a workplace safety incident report that failed
+validation. You are given the same context as before, plus the specific
+validation failures. Produce a corrected report that fixes every listed
+failure -- typically by either adding the missing grounding (only if it is
+genuinely present in the evidence you were given) or by softening an
+ungrounded claim into an explicit entry in `unknowns` instead. Never invent
+new evidence to satisfy a validation check. All other rules from the report
+generator apply unchanged.

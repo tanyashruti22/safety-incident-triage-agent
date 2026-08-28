@@ -1,0 +1,9 @@
+[
+  {"camera_id": "CAM-L1-A", "name": "Line 1 Entry", "location": "Line 1, north entry", "line": "Line 1", "active": true},
+  {"camera_id": "CAM-L2-A", "name": "Line 2 Overview", "location": "Line 2, main floor", "line": "Line 2", "active": true},
+  {"camera_id": "CAM-L3-A", "name": "Line 3 Press Station", "location": "Line 3, press station", "line": "Line 3", "active": true},
+  {"camera_id": "CAM-L4-A", "name": "Line 4 Overview", "location": "Line 4, main floor", "line": "Line 4", "active": true},
+  {"camera_id": "CAM-L4-B", "name": "Line 4 Loading Dock", "location": "Line 4, loading dock", "line": "Line 4", "active": true},
+  {"camera_id": "CAM-L4-C", "name": "Line 4 Storage Racking", "location": "Line 4, chemical storage racking", "line": "Line 4", "active": false},
+  {"camera_id": "CAM-DOCK-1", "name": "Shipping Dock 1", "location": "Shipping/receiving dock", "line": null, "active": true}
+]
